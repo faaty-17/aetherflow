@@ -4,6 +4,8 @@ from typing import Annotated
 import typer
 
 from aetherflow import __version__
+from aetherflow.frameworks import detect_frameworks
+from aetherflow.requirements import read_requirement_names
 from aetherflow.scanner import find_dependency_files
 
 app = typer.Typer(help="AetherFlow: analyze Python AI repos and generate DevOps configs.")
@@ -42,6 +44,7 @@ def analyze(
         typer.echo(f"error: {path} is not a directory", err=True)
         raise typer.Exit(code=1)
     typer.echo(f"Repository: {root}")
+
     files = find_dependency_files(root)
     if files:
         typer.echo("Dependency files found:")
@@ -49,3 +52,14 @@ def analyze(
             typer.echo(f"  - {name}")
     else:
         typer.echo("No dependency files found.")
+
+    names = []
+    if "requirements.txt" in files:
+        names = read_requirement_names(root / "requirements.txt")
+    frameworks = detect_frameworks(names)
+    if frameworks:
+        typer.echo("Frameworks detected:")
+        for framework in frameworks:
+            typer.echo(f"  - {framework.name} ({framework.kind})")
+    else:
+        typer.echo("No known frameworks detected.")

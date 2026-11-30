@@ -5,10 +5,13 @@ from typing import Annotated
 import typer
 
 from aetherflow import __version__
+from aetherflow.dockerfile import CannotGenerateError, generate_dockerfile
 from aetherflow.profile import build_profile
 from aetherflow.report import render_report, write_text_safely
 
 app = typer.Typer(help="AetherFlow: analyze Python AI repos and generate DevOps configs.")
+generate_app = typer.Typer(help="Generate configuration files from a repository analysis.")
+app.add_typer(generate_app, name="generate")
 
 DEFAULT_PATH = Path(".")
 
@@ -113,3 +116,38 @@ def analyze(
         typer.echo("No existing Docker/CI files.")
 
     typer.echo(f"Project type: {profile.project_type}")
+
+
+@generate_app.command("dockerfile")
+def generate_dockerfile_command(
+    path: Annotated[Path, typer.Argument(help="Path to the repository.")] = DEFAULT_PATH,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", help="Write the Dockerfile to this file instead of printing."),
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Overwrite the output file if it exists.")
+    ] = False,
+) -> None:
+    """Generate a Dockerfile for a FastAPI project (printed, or written with --output)."""
+    root = path.resolve()
+    if not root.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(code=1)
+
+    try:
+        text = generate_dockerfile(build_profile(root))
+    except CannotGenerateError as error:
+        typer.echo(f"error: cannot generate a Dockerfile: {error}", err=True)
+        raise typer.Exit(code=1) from error
+
+    if output is None:
+        typer.echo(text, nl=False)
+        return
+
+    try:
+        write_text_safely(output, text, force=force)
+    except OSError as error:
+        typer.echo(f"error: could not write Dockerfile: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(f"Dockerfile written to {output}", err=True)

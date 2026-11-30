@@ -82,4 +82,18 @@ def analyze(
     else:
         typer.echo("No entry point detected.")
 
+    existing = profile.existing
+    found = [
+        *existing.dockerfiles,
+        *existing.compose_files,
+        *([".dockerignore"] if existing.dockerignore else []),
+        *existing.ci_workflows,
+    ]
+    if found:
+        typer.echo("Existing Docker/CI files:")
+        for name in found:
+            typer.echo(f"  - {name}")
+    else:
+        typer.echo("No existing Docker/CI files.")
+
     typer.echo(f"Project type: {profile.project_type}")

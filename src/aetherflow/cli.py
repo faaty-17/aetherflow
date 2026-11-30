@@ -59,6 +59,14 @@ def analyze(
     else:
         typer.echo("No dependency files found.")
 
+    python = profile.python
+    if python.version:
+        typer.echo(f"Python version: {python.version} (from {python.source})")
+    elif python.requires:
+        typer.echo(f"Python version: not pinned (requires-python {python.requires})")
+    else:
+        typer.echo("Python version: not determined")
+
     if profile.frameworks:
         typer.echo("Frameworks detected:")
         for framework in profile.frameworks:

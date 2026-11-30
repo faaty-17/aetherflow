@@ -1,14 +1,11 @@
+import json
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
 from aetherflow import __version__
-from aetherflow.frameworks import detect_frameworks
-from aetherflow.project_type import detect_project_type
-from aetherflow.pyproject import read_pyproject_names
-from aetherflow.requirements import read_requirement_names
-from aetherflow.scanner import find_dependency_files
+from aetherflow.profile import build_profile
 
 app = typer.Typer(help="AetherFlow: analyze Python AI repos and generate DevOps configs.")
 
@@ -39,33 +36,34 @@ def main(
 @app.command()
 def analyze(
     path: Annotated[Path, typer.Argument(help="Path to the repository.")] = DEFAULT_PATH,
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Output the project profile as JSON.")
+    ] = False,
 ) -> None:
     """Analyze a repository."""
     root = path.resolve()
     if not root.is_dir():
         typer.echo(f"error: {path} is not a directory", err=True)
         raise typer.Exit(code=1)
-    typer.echo(f"Repository: {root}")
 
-    files = find_dependency_files(root)
-    if files:
+    profile = build_profile(root)
+    if as_json:
+        typer.echo(json.dumps(profile.to_dict(), indent=2))
+        return
+
+    typer.echo(f"Repository: {root}")
+    if profile.dependency_files:
         typer.echo("Dependency files found:")
-        for name in files:
+        for name in profile.dependency_files:
             typer.echo(f"  - {name}")
     else:
         typer.echo("No dependency files found.")
 
-    names: list[str] = []
-    if "requirements.txt" in files:
-        names.extend(read_requirement_names(root / "requirements.txt"))
-    if "pyproject.toml" in files:
-        names.extend(read_pyproject_names(root / "pyproject.toml"))
-    frameworks = detect_frameworks(names)
-    if frameworks:
+    if profile.frameworks:
         typer.echo("Frameworks detected:")
-        for framework in frameworks:
+        for framework in profile.frameworks:
             typer.echo(f"  - {framework.name} ({framework.kind})")
     else:
         typer.echo("No known frameworks detected.")
 
-    typer.echo(f"Project type: {detect_project_type(frameworks)}")
+    typer.echo(f"Project type: {profile.project_type}")

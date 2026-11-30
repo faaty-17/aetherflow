@@ -5,6 +5,7 @@ import typer
 
 from aetherflow import __version__
 from aetherflow.frameworks import detect_frameworks
+from aetherflow.pyproject import read_pyproject_names
 from aetherflow.requirements import read_requirement_names
 from aetherflow.scanner import find_dependency_files
 
@@ -53,9 +54,11 @@ def analyze(
     else:
         typer.echo("No dependency files found.")
 
-    names = []
+    names: list[str] = []
     if "requirements.txt" in files:
-        names = read_requirement_names(root / "requirements.txt")
+        names.extend(read_requirement_names(root / "requirements.txt"))
+    if "pyproject.toml" in files:
+        names.extend(read_pyproject_names(root / "pyproject.toml"))
     frameworks = detect_frameworks(names)
     if frameworks:
         typer.echo("Frameworks detected:")

@@ -5,6 +5,7 @@ import typer
 
 from aetherflow import __version__
 from aetherflow.frameworks import detect_frameworks
+from aetherflow.project_type import detect_project_type
 from aetherflow.pyproject import read_pyproject_names
 from aetherflow.requirements import read_requirement_names
 from aetherflow.scanner import find_dependency_files
@@ -66,3 +67,5 @@ def analyze(
             typer.echo(f"  - {framework.name} ({framework.kind})")
     else:
         typer.echo("No known frameworks detected.")
+
+    typer.echo(f"Project type: {detect_project_type(frameworks)}")

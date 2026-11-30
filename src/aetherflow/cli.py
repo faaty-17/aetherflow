@@ -74,4 +74,12 @@ def analyze(
     else:
         typer.echo("No known frameworks detected.")
 
+    if profile.entrypoints:
+        typer.echo("Entry point candidates:")
+        for entry in profile.entrypoints:
+            target = f"{entry.file}:{entry.variable}" if entry.variable else entry.file
+            typer.echo(f"  - {target} ({entry.kind})")
+    else:
+        typer.echo("No entry point detected.")
+
     typer.echo(f"Project type: {profile.project_type}")

@@ -1,6 +1,7 @@
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from aetherflow.entrypoints import EntryPoint, detect_entrypoints
 from aetherflow.frameworks import Framework, detect_frameworks
 from aetherflow.project_type import detect_project_type
 from aetherflow.pyproject import read_pyproject_names
@@ -20,6 +21,7 @@ class ProjectProfile:
     dependency_files: list[str]
     python: PythonInfo
     frameworks: list[Framework]
+    entrypoints: list[EntryPoint]
     project_type: str
 
     def to_dict(self) -> dict:
@@ -41,5 +43,6 @@ def build_profile(root: Path) -> ProjectProfile:
         dependency_files=files,
         python=detect_python(root),
         frameworks=frameworks,
+        entrypoints=detect_entrypoints(root),
         project_type=detect_project_type(frameworks),
     )

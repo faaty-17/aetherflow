@@ -6,6 +6,7 @@ import typer
 
 from aetherflow import __version__
 from aetherflow.profile import build_profile
+from aetherflow.report import render_report, write_text_safely
 
 app = typer.Typer(help="AetherFlow: analyze Python AI repos and generate DevOps configs.")
 
@@ -39,6 +40,12 @@ def analyze(
     as_json: Annotated[
         bool, typer.Option("--json", help="Output the project profile as JSON.")
     ] = False,
+    report: Annotated[
+        Path | None, typer.Option("--report", help="Write a Markdown report to this file.")
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Overwrite the report file if it exists.")
+    ] = False,
 ) -> None:
     """Analyze a repository."""
     root = path.resolve()
@@ -47,6 +54,15 @@ def analyze(
         raise typer.Exit(code=1)
 
     profile = build_profile(root)
+
+    if report is not None:
+        try:
+            write_text_safely(report, render_report(profile), force=force)
+        except OSError as error:
+            typer.echo(f"error: could not write report: {error}", err=True)
+            raise typer.Exit(code=1) from error
+        typer.echo(f"Report written to {report}", err=True)
+
     if as_json:
         typer.echo(json.dumps(profile.to_dict(), indent=2))
         return

@@ -60,7 +60,7 @@ def _module_path(file: str) -> str:
     return ".".join(parts)
 
 
-def _python_choice(profile: ProjectProfile) -> tuple[str, str | None]:
+def choose_python(profile: ProjectProfile) -> tuple[str, str | None]:
     python = profile.python
     if python.version and _VERSION.match(python.version):
         return python.version, None
@@ -89,7 +89,7 @@ def generate_dockerfile(profile: ProjectProfile) -> str:
         raise CannotGenerateError(
             "no requirements.txt found (only requirements.txt projects are supported for now)"
         )
-    version, note = _python_choice(profile)
+    version, note = choose_python(profile)
     return _ENV.from_string(TEMPLATE).render(
         python_version=version,
         python_note=note,

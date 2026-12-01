@@ -10,6 +10,7 @@ from aetherflow.dockerignore import generate_dockerignore
 from aetherflow.generate import plan_files
 from aetherflow.profile import build_profile
 from aetherflow.report import render_report, write_text_safely
+from aetherflow.workflow import generate_workflow
 
 app = typer.Typer(help="AetherFlow: analyze Python AI repos and generate DevOps configs.")
 generate_app = typer.Typer(help="Generate configuration files from a repository analysis.")
@@ -229,3 +230,41 @@ def generate_all_command(
             typer.echo(f"error: could not write {item.name}: {error}", err=True)
             raise typer.Exit(code=1) from error
         typer.echo(f"written: {item.name}")
+
+
+@generate_app.command("workflow")
+def generate_workflow_command(
+    path: Annotated[Path, typer.Argument(help="Path to the repository.")] = DEFAULT_PATH,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", help="Write the workflow to this file instead of printing."),
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Overwrite the output file if it exists.")
+    ] = False,
+) -> None:
+    """Generate a GitHub Actions CI workflow (printed, or written with --output)."""
+    root = path.resolve()
+    if not root.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(code=1)
+
+    profile = build_profile(root)
+    with_docker = "Dockerfile" in profile.existing.dockerfiles
+    try:
+        text = generate_workflow(profile, with_docker=with_docker)
+    except CannotGenerateError as error:
+        typer.echo(f"error: cannot generate a workflow: {error}", err=True)
+        raise typer.Exit(code=1) from error
+
+    if output is None:
+        typer.echo(text, nl=False)
+        return
+
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        write_text_safely(output, text, force=force)
+    except OSError as error:
+        typer.echo(f"error: could not write workflow: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(f"Workflow written to {output}", err=True)

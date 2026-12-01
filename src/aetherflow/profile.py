@@ -24,10 +24,19 @@ class ProjectProfile:
     frameworks: list[Framework]
     entrypoints: list[EntryPoint]
     existing: ExistingFiles
+    has_tests: bool
     project_type: str
 
     def to_dict(self) -> dict:
         return asdict(self)
+
+
+def _has_tests(root: Path) -> bool:
+    for name in ("tests", "test"):
+        candidate = root / name
+        if candidate.is_dir() and not candidate.is_symlink():
+            return True
+    return any(path.is_file() and not path.is_symlink() for path in root.glob("test_*.py"))
 
 
 def build_profile(root: Path) -> ProjectProfile:
@@ -47,5 +56,6 @@ def build_profile(root: Path) -> ProjectProfile:
         frameworks=frameworks,
         entrypoints=detect_entrypoints(root),
         existing=detect_existing(root),
+        has_tests=_has_tests(root),
         project_type=detect_project_type(frameworks),
     )

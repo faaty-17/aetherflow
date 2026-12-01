@@ -7,6 +7,7 @@ import typer
 from aetherflow import __version__
 from aetherflow.dockerfile import CannotGenerateError, generate_dockerfile
 from aetherflow.dockerignore import generate_dockerignore
+from aetherflow.generate import plan_files
 from aetherflow.profile import build_profile
 from aetherflow.report import render_report, write_text_safely
 
@@ -176,3 +177,55 @@ def generate_dockerignore_command(
         typer.echo(f"error: could not write .dockerignore: {error}", err=True)
         raise typer.Exit(code=1) from error
     typer.echo(f".dockerignore written to {output}", err=True)
+
+
+@generate_app.command("all")
+def generate_all_command(
+    path: Annotated[Path, typer.Argument(help="Path to the repository.")] = DEFAULT_PATH,
+    yes: Annotated[
+        bool, typer.Option("--yes", help="Do not ask for confirmation.")
+    ] = False,
+    force: Annotated[
+        bool, typer.Option("--force", help="Overwrite files that already exist.")
+    ] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Show what would be written, write nothing.")
+    ] = False,
+) -> None:
+    """Write a Dockerfile and a .dockerignore into the repository (with confirmation)."""
+    root = path.resolve()
+    if not root.is_dir():
+        typer.echo(f"error: {path} is not a directory", err=True)
+        raise typer.Exit(code=1)
+
+    try:
+        planned = plan_files(root, build_profile(root))
+    except CannotGenerateError as error:
+        typer.echo(f"error: cannot generate files: {error}", err=True)
+        raise typer.Exit(code=1) from error
+
+    to_write = [item for item in planned if force or not item.exists]
+    for item in planned:
+        if item.exists and not force:
+            typer.echo(f"skip: {item.name} already exists (use --force to overwrite)")
+    if not to_write:
+        typer.echo("Nothing to write.")
+        return
+
+    for item in to_write:
+        action = "overwrite" if item.exists else "create"
+        typer.echo(f"{action}: {item.name}")
+    if dry_run:
+        typer.echo("Dry run: no file was written.")
+        return
+    if not yes and not typer.confirm("Write these files?"):
+        typer.echo("Aborted. No file was written.")
+        raise typer.Exit(code=1)
+
+    for item in to_write:
+        try:
+            write_text_safely(root / item.name, item.content, force=force)
+        except OSError as error:
+            typer.echo(f"error: could not write {item.name}: {error}", err=True)
+            raise typer.Exit(code=1) from error
+        typer.echo(f"written: {item.name}")

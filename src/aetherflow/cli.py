@@ -6,6 +6,7 @@ import typer
 
 from aetherflow import __version__
 from aetherflow.dockerfile import CannotGenerateError, generate_dockerfile
+from aetherflow.dockerignore import generate_dockerignore
 from aetherflow.profile import build_profile
 from aetherflow.report import render_report, write_text_safely
 
@@ -151,3 +152,27 @@ def generate_dockerfile_command(
         typer.echo(f"error: could not write Dockerfile: {error}", err=True)
         raise typer.Exit(code=1) from error
     typer.echo(f"Dockerfile written to {output}", err=True)
+
+
+@generate_app.command("dockerignore")
+def generate_dockerignore_command(
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", help="Write the .dockerignore to this file instead of printing."),
+    ] = None,
+    force: Annotated[
+        bool, typer.Option("--force", help="Overwrite the output file if it exists.")
+    ] = False,
+) -> None:
+    """Generate a .dockerignore for a Python project (printed, or written with --output)."""
+    text = generate_dockerignore()
+    if output is None:
+        typer.echo(text, nl=False)
+        return
+
+    try:
+        write_text_safely(output, text, force=force)
+    except OSError as error:
+        typer.echo(f"error: could not write .dockerignore: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(f".dockerignore written to {output}", err=True)

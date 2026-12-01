@@ -1,0 +1,13 @@
+[
+  {
+    "name": "sample-fastapi-hello",
+    "source": "benchmark/samples/fastapi-hello",
+    "commit": "local",
+    "project_type": "serving",
+    "generated": true,
+    "built": true,
+    "started": true,
+    "build_seconds": 40.2,
+    "failure": ""
+  }
+]

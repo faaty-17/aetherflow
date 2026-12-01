@@ -1,0 +1,4 @@
+# name source [ref]
+# source: an https GitHub URL (shallow clone) or a local directory
+# ref: optional branch or tag
+sample-fastapi-hello benchmark/samples/fastapi-hello

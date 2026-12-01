@@ -208,13 +208,13 @@ def generate_all_command(
     to_write = [item for item in planned if force or not item.exists]
     for item in planned:
         if item.exists and not force:
-            typer.echo(f"skip: {item.name} already exists (use --force to overwrite)")
+            typer.echo(f"skip: {item.name} {item.reason} (use --force to overwrite)")
     if not to_write:
         typer.echo("Nothing to write.")
         return
 
     for item in to_write:
-        action = "overwrite" if item.exists else "create"
+        action = "overwrite" if (root / item.name).exists() else "create"
         typer.echo(f"{action}: {item.name}")
     if dry_run:
         typer.echo("Dry run: no file was written.")
@@ -225,7 +225,9 @@ def generate_all_command(
 
     for item in to_write:
         try:
-            write_text_safely(root / item.name, item.content, force=force)
+            target = root / item.name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            write_text_safely(target, item.content, force=force)
         except OSError as error:
             typer.echo(f"error: could not write {item.name}: {error}", err=True)
             raise typer.Exit(code=1) from error
